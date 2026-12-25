@@ -1,0 +1,52 @@
+{
+  "name": "@syzygy-pqc/fueleu-ebdn-verify",
+  "version": "1.0.0",
+  "description": "Apache-2.0 €0 Forever offline CLI and ESM verifier for FuelEU Maritime (Reg (EU) 2023/1805) electronic Bunker Delivery Notes (e-BDN), Coriolis green methanol/ammonia mass-flow custody (2.44x / 3.03x tank volume & 300 ppm NH3 IDLH QRA), €2,400/t VLSFO-eq penalty math, and FIPS 204 ML-DSA-87 (4,627 B) attestation envelopes.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "Syzygy Holdings B.V.",
+  "homepage": "https://github.com/arrowv14342492abdoul-ship-it/syzygy-fueleu-ebdn-verify#readme",
+  "bugs": {
+    "url": "https://github.com/arrowv14342492abdoul-ship-it/syzygy-fueleu-ebdn-verify/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arrowv14342492abdoul-ship-it/syzygy-fueleu-ebdn-verify.git"
+  },
+  "bin": {
+    "fueleu-ebdn-verify": "./bin/fueleu-ebdn-verify.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "LICENSE",
+    "README.md",
+    "SECURITY.md"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "fueleu-maritime",
+    "ebdn",
+    "bunkering",
+    "rotterdam",
+    "green-methanol",
+    "green-ammonia",
+    "rfnbo",
+    "pqc",
+    "ml-dsa-87",
+    "fips-204"
+  ],
+  "scripts": {
+    "test": "node --test test/fueleuEbdnVerify.test.mjs",
+    "selftest": "node bin/fueleu-ebdn-verify.mjs selftest"
+  },
+  "dependencies": {},
+  "publishConfig": {
+    "access": "public"
+  }
+}
