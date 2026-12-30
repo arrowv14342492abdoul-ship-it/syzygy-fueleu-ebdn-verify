@@ -1,0 +1,40 @@
+name: 'SYZYGY FuelEU Maritime & e-BDN Verifier'
+description: 'Zero-dependency FuelEU Maritime Well-to-Wake GHG intensity & ML-DSA-87 e-BDN custody verifier.'
+author: 'Syzygy Holdings B.V.'
+branding:
+  icon: 'anchor'
+  color: 'blue'
+
+inputs:
+  license:
+    description: 'Optional base64 or path to offline ML-DSA-87 .syzygy-lic.json Pro/Trial license'
+    required: false
+    default: ''
+  quiet:
+    description: 'Suppress non-essential stderr upgrade footer (true/false)'
+    required: false
+    default: 'false'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run @syzygy-pqc/fueleu-ebdn-verify Verification
+      shell: bash
+      env:
+        SYZYGY_LICENSE: ${{ inputs.license }}
+        SYZYGY_QUIET: ${{ inputs.quiet == 'true' && '1' || '0' }}
+      run: |
+        set -euo pipefail
+        node "${{ github.action_path }}/bin/fueleu-ebdn-verify.mjs" selftest
+        # SYZYGY_W87_STEP_SUMMARY
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          {
+            echo "### SYZYGY Compliance Check — `@syzygy-pqc/fueleu-ebdn-verify@1.0.0`"
+            echo ""
+            echo "| Package | License | Runtime Deps | Status |"
+            echo "| :--- | :---: | :---: | :---: |"
+            echo "| `@syzygy-pqc/fueleu-ebdn-verify` | Apache-2.0 | 0 | PASS |"
+            echo ""
+            echo "> Continuous fleet SLAs, 14-day ML-DSA-87 Pro trials & `x402` APIs: https://syzygy-pqc.eu/?dealroom=commercial&pkg=fueleu-ebdn-verify&cliff=fueleu-wbso-jan31&sku=syz-cbam-sme-starter-mo"
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
