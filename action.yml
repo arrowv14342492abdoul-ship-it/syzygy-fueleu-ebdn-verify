@@ -1,11 +1,35 @@
 name: 'SYZYGY FuelEU Maritime & e-BDN Verifier'
-description: 'Zero-dependency FuelEU Maritime Well-to-Wake GHG intensity & ML-DSA-87 e-BDN custody verifier.'
+description: 'FuelEU Maritime (Reg (EU) 2023/1805) Annex I/II/IV Well-to-Wake GHG & real FIPS 204 ML-DSA-87 e-BDN verifier.'
 author: 'Syzygy Holdings B.V.'
 branding:
   icon: 'anchor'
   color: 'blue'
 
 inputs:
+  file:
+    description: 'Path to an e-BDN JSON file to verify (runs cryptographic selftest when omitted)'
+    required: false
+    default: ''
+  trusted-pubkey:
+    description: 'Optional pinned 2,592-byte FIPS 204 ML-DSA-87 public key (hex) to enforce signer identity'
+    required: false
+    default: ''
+  require-signature:
+    description: 'Fail if e-BDN lacks a valid ML-DSA-87 cryptographic attestation (true/false)'
+    required: false
+    default: 'false'
+  strict:
+    description: 'Exit 2 on compliance deficits or warnings (true/false)'
+    required: false
+    default: 'false'
+  sarif-output:
+    description: 'Optional path to write OASIS SARIF 2.1.0 output'
+    required: false
+    default: ''
+  cbom-output:
+    description: 'Optional path to write CycloneDX 1.6 CBOM output'
+    required: false
+    default: ''
   license:
     description: 'Optional base64 or path to offline ML-DSA-87 .syzygy-lic.json Pro/Trial license'
     required: false
@@ -18,23 +42,52 @@ inputs:
 runs:
   using: 'composite'
   steps:
+    - name: Ensure @noble/post-quantum runtime dependency is installed
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ ! -d "${{ github.action_path }}/node_modules/@noble/post-quantum" ]; then
+          npm --prefix "${{ github.action_path }}" install --omit=dev --no-audit --no-fund
+        fi
     - name: Run @syzygy-pqc/fueleu-ebdn-verify Verification
       shell: bash
       env:
         SYZYGY_LICENSE: ${{ inputs.license }}
         SYZYGY_QUIET: ${{ inputs.quiet == 'true' && '1' || '0' }}
+        INPUT_FILE: ${{ inputs.file }}
+        INPUT_PUBKEY: ${{ inputs.trusted-pubkey }}
+        INPUT_REQ_SIG: ${{ inputs.require-signature }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_SARIF: ${{ inputs.sarif-output }}
+        INPUT_CBOM: ${{ inputs.cbom-output }}
       run: |
         set -euo pipefail
-        node "${{ github.action_path }}/bin/fueleu-ebdn-verify.mjs" selftest
-        # SYZYGY_W87_STEP_SUMMARY
+        ARGS=()
+        if [ -n "$INPUT_FILE" ]; then
+          ARGS+=(verify "$INPUT_FILE")
+          if [ -n "$INPUT_PUBKEY" ]; then ARGS+=(--trusted-pubkey "$INPUT_PUBKEY"); fi
+          if [ "$INPUT_REQ_SIG" = "true" ]; then ARGS+=(--require-signature); fi
+          if [ "$INPUT_STRICT" = "true" ]; then ARGS+=(--strict); fi
+          if [ -n "$INPUT_SARIF" ]; then ARGS+=(--sarif "$INPUT_SARIF"); fi
+          if [ -n "$INPUT_CBOM" ]; then ARGS+=(--cbom "$INPUT_CBOM"); fi
+        else
+          ARGS+=(selftest)
+        fi
+        STATUS="PASS"
+        set +e
+        node "${{ github.action_path }}/bin/fueleu-ebdn-verify.mjs" "${ARGS[@]}"
+        RC=$?
+        set -e
+        if [ "$RC" -ne 0 ]; then STATUS="FAIL (exit $RC)"; fi
         if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
           {
-            echo "### SYZYGY Compliance Check — `@syzygy-pqc/fueleu-ebdn-verify@1.0.0`"
+            echo "### SYZYGY FuelEU Maritime Compliance Check — \`@syzygy-pqc/fueleu-ebdn-verify@1.1.0\`"
             echo ""
-            echo "| Package | License | Runtime Deps | Status |"
+            echo "| Target | License | Crypto Dependency | Status |"
             echo "| :--- | :---: | :---: | :---: |"
-            echo "| `@syzygy-pqc/fueleu-ebdn-verify` | Apache-2.0 | 0 | PASS |"
+            echo "| \`${INPUT_FILE:-selftest}\` | Apache-2.0 | 1 (\`@noble/post-quantum\`) | $STATUS |"
             echo ""
-            echo "> Continuous fleet SLAs, 14-day ML-DSA-87 Pro trials & `x402` APIs: https://syzygy-pqc.eu/?dealroom=commercial&pkg=fueleu-ebdn-verify&cliff=fueleu-wbso-jan31&sku=syz-cbam-sme-starter-mo"
+            echo "> Continuous fleet SLAs & 14-day Pro trials: https://syzygy-pqc.eu/?dealroom=commercial&pkg=fueleu-ebdn-verify&cliff=fueleu-wbso-jan31&sku=syz-cbam-sme-starter-mo"
           } >> "$GITHUB_STEP_SUMMARY"
         fi
+        exit "$RC"
